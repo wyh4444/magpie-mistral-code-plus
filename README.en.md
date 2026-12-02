@@ -8,6 +8,20 @@ Put a **Mistral account's Vibe allowance ($300 Plan + $30 API Credits)** behind 
 
 > Unofficial plugin, not affiliated with Mistral AI. Direct chat completions do not spoof a client fingerprint or User-Agent; only browser OAuth sign-in and `console.mistral.ai` `whoami` send the official CLI User-Agent with keep-alive disabled to avoid Cloudflare/Mistral 429 rate limits.
 
+## Changelog
+
+### v0.3.2 (2026-12-02)
+
+**Fix: the ACP engine over-reported token usage, so Claude Code compacted over and over.**
+
+- Symptom: with `engine: "acp"`, Claude Code auto-compacted every 5–6 tool calls on `mistral-vibe/*` models even though the real context was small.
+- Cause: in `vibe-acp`'s `usage_update`, `_meta.promptTokens` / `cachedTokens` are **running sums over every step of the session**, while `used` is the current context size. The plugin reported the sums as `prompt_tokens`, so clients saw roughly 4x the real context. In one real session a ~60K-token request was reported as 285K, growing another 40–50K per tool call.
+- Fix: the plugin keeps `usage_update.used`; when the running sum is larger, `prompt_tokens` reports `used` and `cached_tokens` is scaled by the same ratio. Without `used`, the output is unchanged.
+- Result: across the same 5 sequential tool calls, the reported context went 10.5K → 11.2K instead of +40–50K per call.
+- Tests: new fixture trigger `TRIGGER_INFLATED_USAGE` and 2 tests (streaming, non-streaming, `usageOf`); full suite 109/109.
+
+See [docs/release-notes-v0.3.2.md](docs/release-notes-v0.3.2.md).
+
 ## The three engines
 
 | Engine | Who sends the request | Which pool it bills |

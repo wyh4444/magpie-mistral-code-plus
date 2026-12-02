@@ -8,6 +8,20 @@
 
 > 非官方插件，与 Mistral AI 无隶属关系。直连聊天请求不做客户端指纹或 User-Agent 伪装；仅在 OAuth 浏览器登录及 `console.mistral.ai` 身份接口请求上对齐官方 CLI 头并关闭 keep-alive 以规避 Cloudflare/Mistral 429。
 
+## 更新记录
+
+### v0.3.2（2026-12-02）
+
+**修复：ACP 引擎回报的 token 用量虚高，导致 Claude Code 反复压缩。**
+
+- 现象：用 `engine: "acp"` 时，Claude Code 在 `mistral-vibe/*` 模型上每 5–6 次工具调用就自动压缩一次，但实际上下文很小。
+- 原因：`vibe-acp` 的 `usage_update` 里，`_meta.promptTokens` / `cachedTokens` 是**整个会话所有步骤的累计值**，`used` 才是当前上下文大小。插件原来把累计值当成 `prompt_tokens` 回报，客户端看到的上下文比真实值大约 4 倍。实测一个约 6 万 token 的请求被报成 28.5 万，每次工具调用再涨 4–5 万。
+- 修法：插件记下 `usage_update.used`；当累计值大于它时，`prompt_tokens` 改报 `used`，`cached_tokens` 按同一比例缩小。拿不到 `used` 时输出和以前一样。
+- 效果：同样 5 次连续工具调用，回报的上下文从每次 +4–5 万变成 10.5K → 11.2K。
+- 测试：新增 fixture `TRIGGER_INFLATED_USAGE` 和 2 个用例（流式 / 非流式 / `usageOf`），全套 109/109 通过。
+
+详见 [docs/release-notes-v0.3.2.md](docs/release-notes-v0.3.2.md)。
+
 ## 三种引擎模式
 
 | 引擎 | 请求由谁发出 | 扣哪本账 |
