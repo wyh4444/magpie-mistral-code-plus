@@ -1,4 +1,4 @@
-# magpie-mistral-code
+# magpie-mistral-code-plus
 
 [![CI](https://github.com/SammySnake-d/magpie-mistral-code/actions/workflows/ci.yml/badge.svg)](https://github.com/SammySnake-d/magpie-mistral-code/actions/workflows/ci.yml)
 
